@@ -6,10 +6,20 @@ on:
       - "v*.*.*"
 
 jobs:
-  release:
-    uses: jalvarezgom/.workflows/.github/workflows/pypi-publish.yml@main
+  build:
+    uses: jalvarezgom/.workflows/.github/workflows/python-build.yml@main
     with:
       python-versions: '["3.11", "3.12", "3.13", "3.14"]'
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
     permissions:
       id-token: write
-      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
