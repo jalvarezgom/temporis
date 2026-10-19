@@ -1,6 +1,6 @@
 [project]
 name = "temporis"
-version = "1.0.8"
+dynamic = ["version"]
 description = "Temporis is a Python library for elegantly managing and transforming dates and times. It provides intuitive tools for handling temporal data, making time calculations, conversions, and formatting simple and efficient."
 authors = [
     {name = "Jancel", email = "ja.alvarezgom@gmail.com"},
@@ -44,6 +44,9 @@ build-backend = "pdm.backend"
 
 [tool.pdm]
 distribution = true
+
+[tool.pdm.version]
+source = "scm"
 
 [tool.pdm.scripts]
 gen_req = "pdm export -o requirements.txt --without-hashes"
