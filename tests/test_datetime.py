@@ -241,3 +241,62 @@ def test_count_days_between_keeps_native_mixed_type_error():
 def test_time_arithmetic_methods_remain_datetime_only(method, amount):
     with pytest.raises(TypeError):
         method(date(2024, 1, 1), amount)
+
+
+@pytest.mark.parametrize(
+    ("days", "expected"),
+    [
+        (0, date(2024, 5, 3)),
+        (1, date(2024, 5, 7)),
+        (2, date(2024, 5, 8)),
+        (-3, date(2024, 4, 30)),
+    ],
+)
+def test_add_business_days_skips_weekends_and_holidays(days, expected):
+    result = Temporis.add_business_days(date(2024, 5, 3), days, [date(2024, 5, 6)])
+
+    assert result == expected
+    assert type(result) is date
+
+
+def test_on_weekend_counts_weekends_but_still_skips_holidays():
+    saturday = [date(2024, 6, 1)]
+
+    assert Temporis.is_business_day(date(2024, 6, 2), on_weekend=True) is True
+    assert Temporis.add_business_days(
+        date(2024, 5, 31), 1, saturday, on_weekend=True
+    ) == date(2024, 6, 2)
+    assert Temporis.next_business_day(
+        date(2024, 5, 31), saturday, on_weekend=True
+    ) == date(2024, 6, 2)
+    assert Temporis.previous_business_day(date(2024, 6, 3), on_weekend=True) == date(
+        2024, 6, 2
+    )
+    assert Temporis.first_business_day_of_month(
+        date(2024, 6, 20), saturday, on_weekend=True
+    ) == date(2024, 6, 2)
+    assert Temporis.last_business_day_of_month(
+        date(2024, 8, 1), on_weekend=True
+    ) == date(2024, 8, 31)
+
+
+class LazyCalendar:
+    """Empty (falsy) until queried, like the calendars of the holidays package."""
+
+    def __len__(self):
+        return 0
+
+    def __contains__(self, day):
+        return (day.month, day.day) == (12, 25)
+
+
+def test_business_day_methods_honor_falsy_holiday_containers():
+    calendar = LazyCalendar()
+
+    assert Temporis.is_business_day(date(2026, 12, 25), calendar) is False
+    assert Temporis.add_business_days(date(2026, 12, 24), 1, calendar) == date(
+        2026, 12, 28
+    )
+    assert Temporis.next_business_day(date(2026, 12, 24), calendar) == date(
+        2026, 12, 28
+    )

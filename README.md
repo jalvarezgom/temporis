@@ -80,13 +80,22 @@ next_quarter = Temporis.next_quarter(moment)
 # Check if it's a business day
 is_business = Temporis.is_business_day(moment)
 
+# Add business days (negative values go backwards)
+due_date = Temporis.add_business_days(date(2024, 5, 3), 5)
+
+# Skip holidays: any container of dates works
+due_date = Temporis.add_business_days(date(2024, 5, 3), 5, [date(2024, 5, 6)])
+
+# Count Saturdays and Sundays as business days
+due_date = Temporis.add_business_days(date(2024, 5, 3), 5, on_weekend=True)
+
 # Calculate difference between dates
 difference = Temporis.count_days_between(date1, date2)
 ```
 
 ### Supported input boundary
 
-- Calendar-only APIs accept both `date` and `datetime` inputs: `add_days`, `add_months`, `next_business_day`, `previous_business_day`, `first_business_day_of_month`, `last_business_day_of_month`, `next_quarter`, `next_semester`, `next_year`, `first_day_of_month`, `last_day_of_month`, `count_days_between`, `is_weekend`, `is_holiday`, and `is_business_day`.
+- Calendar-only APIs accept both `date` and `datetime` inputs: `add_days`, `add_months`, `add_business_days`, `next_business_day`, `previous_business_day`, `first_business_day_of_month`, `last_business_day_of_month`, `next_quarter`, `next_semester`, `next_year`, `first_day_of_month`, `last_day_of_month`, `count_days_between`, `is_weekend`, `is_holiday`, and `is_business_day`.
 - These calendar methods preserve the caller runtime type when they return a date-like value.
 - Time arithmetic (`add_seconds`, `add_minutes`, `add_hours`) remains `datetime`-only.
 - Timezone operations from `TemporisTz` remain `datetime`-only.

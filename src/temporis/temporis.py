@@ -1,6 +1,7 @@
-from datetime import datetime, date, timedelta
-from dateutil.relativedelta import relativedelta
+from collections.abc import Container
+from datetime import date, datetime, timedelta
 
+from dateutil.relativedelta import relativedelta
 
 DateLike = date | datetime
 
@@ -54,12 +55,46 @@ class Temporis:
         return dt + timedelta(days=days)
 
     @staticmethod
+    def add_business_days(
+        dt: DateLike,
+        days: int,
+        holidays: Container[date] | None = None,
+        *,
+        on_weekend: bool = False,
+    ) -> DateLike:
+        """
+        Adds business days to a date or datetime while preserving the runtime type.
+
+        Parameters:
+        -----------
+        dt : date | datetime
+            The starting calendar value.
+        days : int
+            Business days to add. Negative values go backwards; zero returns dt.
+        holidays : Container[date] | None, optional
+            Holiday dates to skip.
+        on_weekend : bool, optional
+            If True, Saturdays and Sundays count as business days.
+        """
+        step = 1 if days > 0 else -1
+        while days != 0:
+            dt = Temporis.add_days(dt, step)
+            if Temporis.is_business_day(dt, holidays, on_weekend=on_weekend):
+                days -= step
+        return dt
+
+    @staticmethod
     def add_months(dt: DateLike, months: int) -> DateLike:
         """Adds months to a date or datetime while preserving the runtime type."""
         return dt + relativedelta(months=months)
 
     @staticmethod
-    def next_business_day(dt: DateLike, holidays: list[date] | None = None) -> DateLike:
+    def next_business_day(
+        dt: DateLike,
+        holidays: Container[date] | None = None,
+        *,
+        on_weekend: bool = False,
+    ) -> DateLike:
         """
         Returns the next business day for a date or datetime, skipping weekends and holidays.
 
@@ -67,13 +102,14 @@ class Temporis:
         -----------
         dt : date | datetime
             The starting calendar value.
-        holidays : list[date] | None, optional
-            A list of holiday dates to skip.
+        holidays : Container[date] | None, optional
+            Holiday dates to skip.
+        on_weekend : bool, optional
+            If True, Saturdays and Sundays count as business days.
         """
-        holidays = holidays or []
         while True:
             dt = Temporis.add_days(dt, 1)
-            if Temporis.is_business_day(dt, holidays):
+            if Temporis.is_business_day(dt, holidays, on_weekend=on_weekend):
                 return dt
 
     @staticmethod
@@ -101,7 +137,10 @@ class Temporis:
 
     @staticmethod
     def previous_business_day(
-        dt: DateLike, holidays: list[date] | None = None
+        dt: DateLike,
+        holidays: Container[date] | None = None,
+        *,
+        on_weekend: bool = False,
     ) -> DateLike:
         """
         Returns the previous business day for a date or datetime, skipping weekends and holidays.
@@ -110,18 +149,22 @@ class Temporis:
         -----------
         dt : date | datetime
             The starting calendar value.
-        holidays : list[date] | None, optional
-            A list of holiday dates to skip.
+        holidays : Container[date] | None, optional
+            Holiday dates to skip.
+        on_weekend : bool, optional
+            If True, Saturdays and Sundays count as business days.
         """
-        holidays = holidays or []
         while True:
             dt = Temporis.add_days(dt, -1)
-            if Temporis.is_business_day(dt, holidays):
+            if Temporis.is_business_day(dt, holidays, on_weekend=on_weekend):
                 return dt
 
     @staticmethod
     def first_business_day_of_month(
-        dt: DateLike, holidays: list[date] | None = None
+        dt: DateLike,
+        holidays: Container[date] | None = None,
+        *,
+        on_weekend: bool = False,
     ) -> DateLike:
         """
         Returns the first business day of the month for a date or datetime.
@@ -130,18 +173,22 @@ class Temporis:
         -----------
         dt : date | datetime
             The starting calendar value.
-        holidays : list[date] | None, optional
-            A list of holiday dates to skip.
+        holidays : Container[date] | None, optional
+            Holiday dates to skip.
+        on_weekend : bool, optional
+            If True, Saturdays and Sundays count as business days.
         """
-        holidays = holidays or []
         dt = Temporis.first_day_of_month(dt)
-        if not Temporis.is_business_day(dt, holidays):
-            return Temporis.next_business_day(dt, holidays)
+        if not Temporis.is_business_day(dt, holidays, on_weekend=on_weekend):
+            return Temporis.next_business_day(dt, holidays, on_weekend=on_weekend)
         return dt
 
     @staticmethod
     def last_business_day_of_month(
-        dt: DateLike, holidays: list[date] | None = None
+        dt: DateLike,
+        holidays: Container[date] | None = None,
+        *,
+        on_weekend: bool = False,
     ) -> DateLike:
         """
         Returns the last business day of the month for a date or datetime.
@@ -150,17 +197,23 @@ class Temporis:
         -----------
         dt : date | datetime
             The starting calendar value.
-        holidays : list[date] | None, optional
-            A list of holiday dates to skip.
+        holidays : Container[date] | None, optional
+            Holiday dates to skip.
+        on_weekend : bool, optional
+            If True, Saturdays and Sundays count as business days.
         """
-        holidays = holidays or []
         dt = Temporis.last_day_of_month(dt)
-        if not Temporis.is_business_day(dt, holidays):
-            return Temporis.previous_business_day(dt, holidays)
+        if not Temporis.is_business_day(dt, holidays, on_weekend=on_weekend):
+            return Temporis.previous_business_day(dt, holidays, on_weekend=on_weekend)
         return dt
 
     @staticmethod
-    def is_business_day(dt: DateLike, holidays: list[date] | None = None) -> bool:
+    def is_business_day(
+        dt: DateLike,
+        holidays: Container[date] | None = None,
+        *,
+        on_weekend: bool = False,
+    ) -> bool:
         """
         Checks if a date-like value is a business day, excluding weekends and holidays.
 
@@ -168,16 +221,19 @@ class Temporis:
         -----------
         dt : date | datetime
             The calendar value to check.
-        holidays : list[date] | None, optional
-            A list of holiday dates to skip.
+        holidays : Container[date] | None, optional
+            Holiday dates to skip.
+        on_weekend : bool, optional
+            If True, Saturdays and Sundays count as business days.
 
         Returns:
         --------
         bool
             True if the date is a business day, False otherwise.
         """
-        holidays = holidays or []
-        return not Temporis.is_weekend(dt) and not Temporis.is_holiday(dt, holidays)
+        if not on_weekend and Temporis.is_weekend(dt):
+            return False
+        return holidays is None or not Temporis.is_holiday(dt, holidays)
 
     @staticmethod
     def is_weekend(dt: DateLike) -> bool:
@@ -197,7 +253,7 @@ class Temporis:
         return dt.weekday() in [5, 6]
 
     @staticmethod
-    def is_holiday(dt: DateLike, holidays: list[date]) -> bool:
+    def is_holiday(dt: DateLike, holidays: Container[date]) -> bool:
         """
         Checks if a date-like value matches a holiday by calendar day.
 
@@ -205,8 +261,8 @@ class Temporis:
         -----------
         dt : date | datetime
             The calendar value to check.
-        holidays : list[date]
-            A list of holiday dates.
+        holidays : Container[date]
+            Holiday dates.
 
         Returns:
         --------
